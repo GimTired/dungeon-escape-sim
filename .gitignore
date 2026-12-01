@@ -13,3 +13,5 @@ run-*/
 StrategySim/replays/
 StrategySim02/sim02
 StrategySim02/*.mem
+game02.exe
+run-*/

@@ -393,7 +393,10 @@ int main(int argc, char **argv)
         custom.name = "custom"; for (i = 0; i < 5; ++i) custom.opp[i] = nm[i + 1];
         scs = &custom; nsc = 1; only = "all";
     }
-    if (watch_ms >= 0) display_init(0);
+    if (watch_ms >= 0) {
+        display_init(0);
+        printf("[화면 재생] 턴 간격 %dms. 매 턴 상대 AI 계산에 약 1초가 걸려서 첫 화면이 뜨기까지 잠시 기다려야 합니다.\n", watch_ms);
+    }
     rng_state = seed ? seed : 1;
     printf("seed=%llu games/scenario=%d map=%s (고정, 스폰 자리 고정 / 플레이어 배정만 랜덤)\n", seed, games, MAP_FILE);
     printf("%-12s %6s %6s %5s %6s %6s %7s %7s %8s  winners(1위)\n", "scenario", "1위%", "3위내%", "평균순위", "draw%", "avgT", "deaths", "cancel", "max_ms");
