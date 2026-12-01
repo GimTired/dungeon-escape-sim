@@ -39,6 +39,7 @@ while ($true) {
     Write-Host '  1. 승률 보기 - 12판 (약 30분)'
     Write-Host '  2. 승률 보기 - 3판 (약 10분, 빠른 확인)'
     Write-Host '  3. 승률 보기 - 판 수 직접 입력'
+    Write-Host '  g. 실제 게임 화면으로 한 판 보기 (턴 간격 선택, 기본 2000ms)'
     Write-Host '  m. 지도 바꾸기'
     Write-Host '  t. 판당 최대 턴(틱) 바꾸기'
     Write-Host '  s. 상대 바꾸기 (실제 제출본 / 가상 혼합)'
@@ -51,6 +52,19 @@ while ($true) {
         for ($i = 0; $i -lt $maps.Count; $i++) { Write-Host ("  {0}. {1}" -f ($i + 1), $maps[$i][1]) }
         $m = Read-Host '지도 번호'; $mi = 0
         if ([int]::TryParse($m, [ref]$mi) -and $mi -ge 1 -and $mi -le $maps.Count) { $map = $maps[$mi - 1][0] } else { Write-Host '잘못된 번호' }
+        continue
+    }
+    if ($c -eq 'g') {
+        Write-Host '  턴 간격: 1. 500ms   2. 1000ms   3. 2000ms(실제 게임, 기본)   4. 직접 입력(ms)'
+        $m = Read-Host '번호 (엔터=3)'
+        $ms = 2000
+        if ($m -eq '1') { $ms = 500 } elseif ($m -eq '2') { $ms = 1000 }
+        elseif ($m -eq '4') { $x = Read-Host '몇 ms?'; if ($x -match '^\d+$') { $ms = [int]$x } }
+        $s = Read-Host 'seed 번호 (엔터=랜덤, 같은 번호면 같은 판을 다시 봄)'
+        $seed = if ($s -match '^\d+$') { [int]$s } else { Get-Random -Minimum 1 -Maximum 1000000 }
+        & .\sim02.exe --map $map --games 1 --seed $seed --scenario $scenName --max-turns $maxTurns --watch $ms
+        Write-Host ("seed {0} (이 번호로 같은 판을 다시 볼 수 있음)" -f $seed)
+        Read-Host '엔터를 누르면 메뉴로 돌아갑니다' | Out-Null
         continue
     }
     if ($c -eq 't') {
