@@ -6,6 +6,11 @@
 - 교수님 코드 출처: Hanneoul/DigitalContentsProgramming2, 커밋 10fbff4 (FinalExam02)
 - 교수님 파일은 수정하지 않습니다. (player1.c 의 선언 순서 문제는 빌드할 때 복사본에만 sed 로 보정)
 
+## 가장 쉬운 실행 (Windows)
+
+`시뮬레이션실행02.bat` 더블클릭 → 지도 선택, 판 수 선택 → 승률/평균순위 표가 텍스트로 나옵니다.
+(player4.c 를 고치면 다음 실행 때 자동으로 다시 빌드. 자리는 매 판 랜덤. 메뉴는 run_menu02.ps1)
+
 ## 빌드
 
 Linux:
