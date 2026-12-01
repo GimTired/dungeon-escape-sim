@@ -37,13 +37,16 @@ $maps = @(
 )
 $map = $maps[0][0]
 $delay = 2000
+$seats = @(0,1,2,3,4,5)   # 플레이어 i 가 맵의 P<seats[i]> 자리에서 시작 (기본: 맵에 적힌 그대로)
 
 while ($true) {
     Write-Host ''
     Write-Host '===== Dungeon Escape 실제 게임 실행02 (내 코드 = FinalExam02\player4.c) ====='
     Write-Host ("  지도: {0}   화면 갱신 간격: {1}ms" -f $map, $delay)
+    Write-Host ("  자리: P0~P5 = 맵 자리 {0}   (우리 P4 = 맵 자리 {1})" -f ($seats -join ','), $seats[4])
     Write-Host '  1. 게임 시작'
     Write-Host '  m. 지도 바꾸기'
+    Write-Host '  p. 플레이어 시작 자리 조정'
     Write-Host '  t. 턴 간격(틱) 바꾸기'
     Write-Host '  b. player4.c 고친 뒤 다시 빌드 (빌드 정리 후 처음부터)'
     Write-Host '  c. 빌드 정리만 (obj, game02.exe, run-* 폴더 삭제)'
@@ -56,6 +59,30 @@ while ($true) {
         for ($i = 0; $i -lt $maps.Count; $i++) { Write-Host ("  {0}. {1}" -f ($i + 1), $maps[$i][1]) }
         $m = Read-Host '지도 번호'; $mi = 0
         if ([int]::TryParse($m, [ref]$mi) -and $mi -ge 1 -and $mi -le $maps.Count) { $map = $maps[$mi - 1][0] } else { Write-Host '잘못된 번호' }
+        continue
+    }
+    if ($c -eq 'p') {
+        Write-Host '  1. 맵 기본 자리 (P0~P5 그대로)'
+        Write-Host '  2. 우리(P4) 자리만 고르기 (그 자리 주인과 서로 바꿈)'
+        Write-Host '  3. 전체 랜덤으로 섞기'
+        Write-Host '  4. 직접 지정 (예: 0,1,2,3,4,5 - 플레이어 P0~P5 가 맵의 몇 번 자리에서 시작할지)'
+        $m = Read-Host '번호'
+        if ($m -eq '1') { $seats = @(0,1,2,3,4,5) }
+        elseif ($m -eq '2') {
+            $x = Read-Host 'P4 가 설 맵 자리 번호 (0~5)'
+            if ($x -match '^[0-5]$') {
+                $want = [int]$x; $cur = $seats[4]
+                $idx = [Array]::IndexOf($seats, $want)
+                $seats[$idx] = $cur; $seats[4] = $want
+            } else { Write-Host '잘못된 입력' }
+        }
+        elseif ($m -eq '3') { $seats = @(0..5 | Get-Random -Count 6) }
+        elseif ($m -eq '4') {
+            $x = Read-Host '6개를 쉼표로 (0~5 를 한 번씩)'
+            $p = @($x -split '[,\s]+' | Where-Object { $_ -match '^[0-5]$' } | ForEach-Object { [int]$_ })
+            if ($p.Count -eq 6 -and (($p | Sort-Object -Unique).Count -eq 6)) { $seats = $p } else { Write-Host '잘못된 입력 (0~5 를 한 번씩 6개)' }
+        }
+        else { Write-Host '잘못된 번호' }
         continue
     }
     if ($c -eq 't') {
@@ -71,7 +98,7 @@ while ($true) {
         # --auto: 's' 키 대기 없이 바로 시작. 매 턴 상대 AI 계산이 약 1초 걸리면 그 시간이 간격에 포함된다.
         Write-Host '게임 중 Q 또는 ESC 를 누르면 중단하고 로비(메뉴)로 돌아갑니다.'
         Start-Sleep -Seconds 1
-        & .\game02.exe --auto --map $map --delay $delay
+        & .\game02.exe --auto --map $map --delay $delay --seats ($seats -join ',')
         Read-Host '엔터를 누르면 로비로 돌아갑니다' | Out-Null
         continue
     }
