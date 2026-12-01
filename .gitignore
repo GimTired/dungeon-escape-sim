@@ -11,3 +11,5 @@ obj/
 run-*/
 *_diagnostics.log
 StrategySim/replays/
+StrategySim02/sim02
+StrategySim02/*.mem

@@ -6,7 +6,7 @@
    (5) 열쇠 위치: 기본은 맵에 적힌 자리. --keycells "x,y;x,y;..." 로 후보 칸을 주면 판마다 그 중 하나에 놓고,
        지도 옆에 <지도파일>.keycells 가 있으면 옵션 없이도 그 칸들을 쓴다. --keyzones / --keyzone N 은 네 모서리 구역에 놓는다.
    사용: sim.exe [--games N] [--seed S] [--scenario 이름|all] [--map 파일] [--fixseat] [--keycells ..] [--byseat] [--show] [--watch ms]
-   --byseat : 끝에 시작 자리별 / 열쇠 칸별 승률표를 낸다.
+   --ourseat N : ours 의 시작 자리를 맵의 P<N> 자리(0 우상 1 좌하 2 우하 3 상중 4 좌상 5 하중)로 고정한다. --byseat : 끝에 시작 자리별 / 열쇠 칸별 승률표를 낸다.
    --teams a,b,c,d,e,f : 6팀을 이름으로 직접 지정 (첫 번째가 승률 기준 팀, 예: ours,team1,team2,safe,vulture,rusher)
    ours = FinalExam01\player4.c 의 player4_choose_command (우리 팀 P4 제출 파일 그대로). 시뮬 안에서는 편의상 0번 자리에서 돌고,
    시작 위치는 매 판 6곳으로 섞으므로 실제 게임의 자리 추첨과 같다. 교수님 성향 AI(FinalExam00\player1~5.c)는 sample/prof2~prof5, 우리 옛 P4 제출본(custom\oldp4.c)은 oldp4 이름으로 쓴다(기준선 비교용).
@@ -25,6 +25,7 @@ Command player4_choose_command(const char *); /* FinalExam01\player4.c = 우리 
 /* 교수님 성향 AI(FinalExam00\player0~5.c: P1 공격형, P2 길막형, P3 생존형, P4 탈취형, P5 균형형). build.bat 이 함수 이름만 profN_ 으로 바꾼 복사본을 만들어 링크한다. */
 Command prof1_choose_command(const char *), prof2_choose_command(const char *), prof3_choose_command(const char *);
 Command prof4_choose_command(const char *), prof5_choose_command(const char *);
+Command strat_newp4(const char *); /* custom\newp4.c: 새로 짠 P4 후보 */
 Command strat_oldp4(const char *); /* custom\oldp4.c: 우리 팀의 예전 P4 제출본 */
 /* 지난 시험 다른 팀 코드(custom\class0,1,2,3,5.c = 교수님 저장소 FinalExam00\player0,1,2,3,5.c 복사본) */
 Command strat_class0(const char *), strat_class1(const char *), strat_class2(const char *);
@@ -40,7 +41,7 @@ Command strat_team4(const char *), strat_team5(const char *);
 /* 전략 이름표. 새 전략을 만들면 여기에 {"이름", 함수} 한 줄만 추가하면 시나리오에서 이름으로 쓸 수 있다. */
 typedef struct { const char *name; Strategy fn; } Entry;
 static const Entry STRATS[] = {
-    {"ours", player4_choose_command}, {"oldp4", strat_oldp4},
+    {"ours", player4_choose_command}, {"oldp4", strat_oldp4}, {"newp4", strat_newp4},
     {"class0", strat_class0}, {"class1", strat_class1}, {"class2", strat_class2},
     {"class3", strat_class3}, {"class5", strat_class5}, {"sample", prof1_choose_command},
     {"prof2", prof2_choose_command}, {"prof3", prof3_choose_command},
@@ -127,6 +128,7 @@ static Strategy find(const char *name)
 
 static long p0_key_attack_blocked = 0; /* 그중 P0이 낸 것 */
 static long key_attack_blocked = 0; /* 막힌 공격 명령 수(상대 전략 포함) */
+static int our_seat = -1; /* --ourseat N: 내(ours) 시작 자리를 맵의 P<N> 자리로 고정(자리별 튜닝용) */
 static int fix_seat = 0; /* --fixseat: 자리를 섞지 않고 맵에 적힌 P0 자리에 내가 선다(교실 시연처럼 자리가 정해진 경우) */
 /* --byseat: P0이 앉은 시작 자리(맵의 P0~P5 자리 6곳)와 열쇠 구역(0 좌상 ~ 3 우하, 4 = 맵에 적힌 자리)별 승률 집계 */
 static int by_seat = 0, last_seat = 0, last_zone = 4, seat_pos_ok = 0;
@@ -146,6 +148,15 @@ static int shuffle_spawns(Game *g)
         int j = fix_seat ? i : i + (int)rnd(NPC_COUNT - i);
         Position tmp = spot[i]; spot[i] = spot[j]; spot[j] = tmp;
         g->players[i].pos = g->players[i].spawn = spot[i];
+    }
+    if (our_seat >= 0 && our_seat < NPC_COUNT) {   /* 0번(ours)을 원하는 자리로 보낸다: 그 자리 주인과 맞바꾼다 */
+        for (i = 1; i < NPC_COUNT; ++i)
+            if (g->players[i].spawn.x == seat_pos[our_seat].x && g->players[i].spawn.y == seat_pos[our_seat].y) {
+                Position t = g->players[0].spawn;
+                g->players[i].pos = g->players[i].spawn = t;
+                g->players[0].pos = g->players[0].spawn = seat_pos[our_seat];
+                break;
+            }
     }
     for (i = 0; i < NPC_COUNT; ++i) if (seat_pos[i].x == g->players[0].spawn.x && seat_pos[i].y == g->players[0].spawn.y) last_seat = i;
     return 1; /* 최종 코어는 H0가 없다(플레이어 6명) */
@@ -360,6 +371,7 @@ int main(int argc, char **argv)
         else if (!strcmp(argv[i], "--seed") && i + 1 < argc) seed = _strtoui64(argv[++i], NULL, 10);
         else if (!strcmp(argv[i], "--scenario") && i + 1 < argc) only = argv[++i];
         else if (!strcmp(argv[i], "--map") && i + 1 < argc) MAP_FILE = argv[++i]; /* 다른 지도로 시험: maps\m1_open4.dat 등 */
+        else if (!strcmp(argv[i], "--ourseat") && i + 1 < argc) our_seat = atoi(argv[++i]); /* ours 의 시작 자리를 맵의 P<N> 자리로 고정 */
         else if (!strcmp(argv[i], "--fixseat")) fix_seat = 1; /* P0 자리를 맵에 적힌 자리로 고정 */
         else if (!strcmp(argv[i], "--byseat")) by_seat = 1; /* 끝에 시작 자리별/열쇠 구역별 승률표를 낸다 */
         else if (!strcmp(argv[i], "--keycells") && i + 1 < argc) { /* 열쇠 후보 칸을 직접 지정: "1,5;11,5;1,8;11,8" */
