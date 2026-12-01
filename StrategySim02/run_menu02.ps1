@@ -37,16 +37,14 @@ $maps = @(
 )
 $map = $maps[0][0]
 $delay = 2000
-$noise = 10   # 상대가 매 턴 이 확률(%)로 엉뚱한 명령을 낸다. 0이면 매 판 똑같이 진행(시드 무의미)
 
 while ($true) {
     Write-Host ''
     Write-Host '===== Dungeon Escape 실제 게임 실행02 (내 코드 = FinalExam02\player4.c) ====='
-    Write-Host ("  지도: {0}   화면 갱신 간격: {1}ms   상대 변동: {2}%" -f $map, $delay, $noise)
+    Write-Host ("  지도: {0}   화면 갱신 간격: {1}ms" -f $map, $delay)
     Write-Host '  1. 게임 시작'
     Write-Host '  m. 지도 바꾸기'
     Write-Host '  t. 턴 간격(틱) 바꾸기'
-    Write-Host '  r. 상대 변동(%) 바꾸기 - 같은 맵/자리여도 시드마다 판이 달라지게 함'
     Write-Host '  b. player4.c 고친 뒤 다시 빌드 (빌드 정리 후 처음부터)'
     Write-Host '  c. 빌드 정리만 (obj, game02.exe, run-* 폴더 삭제)'
     Write-Host '  0. 종료'
@@ -60,11 +58,6 @@ while ($true) {
         if ([int]::TryParse($m, [ref]$mi) -and $mi -ge 1 -and $mi -le $maps.Count) { $map = $maps[$mi - 1][0] } else { Write-Host '잘못된 번호' }
         continue
     }
-    if ($c -eq 'r') {
-        $x = Read-Host '상대가 매 턴 엉뚱한 명령을 낼 확률 % (0~100, 0=변동 없음, 추천 5~15)'
-        if ($x -match '^\d+$' -and [int]$x -le 100) { $noise = [int]$x } else { Write-Host '잘못된 입력' }
-        continue
-    }
     if ($c -eq 't') {
         Write-Host '  1. 500ms   2. 1000ms   3. 2000ms(기본)   4. 직접 입력(ms)   5. 최대한 빠르게(0ms)'
         $m = Read-Host '번호'
@@ -76,12 +69,9 @@ while ($true) {
     if ($c -eq '1') {
         if (!(Test-Path .\game02.exe)) { Write-Host '[오류] game02.exe 가 없습니다. b 를 눌러 빌드하고 에러 메시지를 확인하세요.' -ForegroundColor Red; continue }
         # --auto: 's' 키 대기 없이 바로 시작. 매 턴 상대 AI 계산이 약 1초 걸리면 그 시간이 간격에 포함된다.
-        $s = Read-Host 'seed 번호 (엔터=랜덤, 같은 번호면 같은 판이 다시 나옴)'
-        $seed = if ($s -match '^\d+$') { [int]$s } else { Get-Random -Minimum 1 -Maximum 1000000 }
-        Write-Host ("seed {0}, 상대 변동 {1}%" -f $seed, $noise)
         Write-Host '게임 중 Q 또는 ESC 를 누르면 중단하고 로비(메뉴)로 돌아갑니다.'
         Start-Sleep -Seconds 1
-        & .\game02.exe --auto --map $map --delay $delay --seed $seed --noise $noise
+        & .\game02.exe --auto --map $map --delay $delay
         Read-Host '엔터를 누르면 로비로 돌아갑니다' | Out-Null
         continue
     }
